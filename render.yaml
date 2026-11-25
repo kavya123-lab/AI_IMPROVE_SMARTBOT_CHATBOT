@@ -1,0 +1,31 @@
+# Render Blueprint Specification for SmartBot AI
+# Learn more: https://render.com/docs/blueprint-spec
+
+services:
+  - type: web
+    name: smartbot-ai
+    env: python
+    region: oregon
+    plan: free
+    buildCommand: "pip install --upgrade pip && pip install -r requirements.txt"
+    startCommand: "gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 180"
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.10.13
+      - key: SECRET_KEY
+        generateValue: true
+      - key: MAX_CONTENT_LENGTH_MB
+        value: "100"
+      - key: GROQ_API_KEY
+        sync: false
+
+    # To enable persistent storage for ChromaDB, uploads, and SQLite across restarts:
+    # Upgrade to Render Starter plan ($7/mo) and uncomment the disk block below:
+    # disk:
+    #   name: smartbot-data
+    #   mountPath: /data
+    #   sizeGB: 10
+    # envVars:
+    #   - key: DATA_DIR
+    #     value: /data
