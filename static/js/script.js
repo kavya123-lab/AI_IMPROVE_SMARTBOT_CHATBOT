@@ -784,27 +784,38 @@ async function sendMessage() {
       });
     }
 
-    const data = await res.json();
+    let data = null;
+    try {
+      data = await res.json();
+    } catch (parseErr) {
+      removeTypingIndicator();
+      console.error("Non-JSON server response:", parseErr);
+      addMessage(`Server error (HTTP ${res.status}). Please check your Render service logs or ensure GROQ_API_KEY is configured in the Render Dashboard under Environment tab.`, "bot");
+      return;
+    }
+
     removeTypingIndicator();
 
-    if (data.error) {
-      addMessage("Error: " + data.error, "bot");
-    } else {
-      addMessage(data.response, "bot", data.sources);
+    if (!res.ok || (data && data.error)) {
+      const errText = (data && data.error) ? data.error : `Request failed with status ${res.status}`;
+      addMessage(errText, "bot");
+      return;
+    }
 
-      const isNewConversation = currentConversationId === null;
-      currentConversationId = data.conversation_id;
-      if (currentTitleEl) currentTitleEl.textContent = data.title;
+    addMessage(data.response, "bot", data.sources);
 
-      // Refresh the sidebar so a new/renamed chat shows up immediately
-      if (isNewConversation) {
-        const conversations = await loadConversationList();
-        renderConversationList(conversations);
-      }
+    const isNewConversation = currentConversationId === null;
+    currentConversationId = data.conversation_id;
+    if (currentTitleEl) currentTitleEl.textContent = data.title;
+
+    // Refresh the sidebar so a new/renamed chat shows up immediately
+    if (isNewConversation) {
+      const conversations = await loadConversationList();
+      renderConversationList(conversations);
     }
   } catch (err) {
     removeTypingIndicator();
-    addMessage("Something went wrong reaching the server.", "bot");
+    addMessage("Connection error: " + (err.message || "Something went wrong reaching the server."), "bot");
     console.error(err);
   } finally {
     sendBtn.disabled = false;
